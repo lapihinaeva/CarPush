@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Карта партнеров | CarPush</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>CarPush</h1>
+        <p class="subtitle">Карта партнеров: АЗС, мойки, СТО, парковки и зарядки</p>
+    </div>
+
+    <nav>
+        <a href="/home">Главная</a>
+        <a href="/transactions">Транзакции</a>
+        <a href="/profile">Профиль</a>
+        <a href="/wallet">Кошелек</a>
+        <a href="/partners-map">Карта партнеров</a>
+    </nav>
+</header>
+
+<main class="partners-page">
+    <section class="partners-layout">
+        <div class="partners-left">
+            <div class="card partners-toolbar-card">
+                <h2>Поиск партнеров</h2>
+                <p class="muted">Найди ближайшую АЗС, мойку, СТО или парковку</p>
+
+                <div class="partners-toolbar">
+                    <label>Поиск места</label>
+                    <input type="text" id="searchInput" placeholder="Введите адрес или место">
+
+                    <div class="partners-toolbar-buttons">
+                        <button type="button" onclick="searchPlace()">Найти</button>
+                        <button type="button" class="btn-dark-alt" onclick="findMyLocation()">Я здесь</button>
+                    </div>
+
+                    <label>Категория</label>
+                    <select id="categoryFilter" onchange="loadPartners()">
+                        <option value="">Все категории</option>
+                        <option value="GAS_STATION">АЗС</option>
+                        <option value="CAR_WASH">Мойка</option>
+                        <option value="SERVICE_STATION">СТО</option>
+                        <option value="PARKING">Парковка</option>
+                        <option value="CHARGING">Зарядка</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card partners-list-card">
+                <h2>Найденные точки</h2>
+                <div id="partnersList" class="partners-list"></div>
+            </div>
+        </div>
+
+        <div class="card partners-map-card">
+            <div id="partnersMap"></div>
+        </div>
+    </section>
+</main>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    const map = L.map('partnersMap').setView([55.7558, 37.6176], 12);
+    let markersLayer = L.layerGroup().addTo(map);
+    let userMarker = null;
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    function getCategoryName(category) {
+        switch (category) {
+            case 'GAS_STATION': return 'АЗС';
+            case 'CAR_WASH': return 'Мойка';
+            case 'SERVICE_STATION': return 'СТО';
+            case 'PARKING': return 'Парковка';
+            case 'CHARGING': return 'Зарядка';
+            default: return category;
+        }
+    }
+
+    async function loadPartners() {
+        const category = document.getElementById('categoryFilter').value;
+        const url = category ? `/api/partners?category=${category}` : '/api/partners';
+
+        const response = await fetch(url);
+        const partners = await response.json();
+
+        markersLayer.clearLayers();
+
+        const list = document.getElementById('partnersList');
+        list.innerHTML = '';
+
+        if (partners.length === 0) {
+            list.innerHTML = '<div class="partners-empty">Партнеры не найдены</div>';
+            return;
+        }
+
+        partners.forEach(partner => {
+            const marker = L.marker([partner.lat, partner.lng]);
+            marker.bindPopup(`
+                <div class="map-popup">
+                    <strong>${partner.name}</strong><br>
+                    ${partner.address}<br>
+                    <span>${getCategoryName(partner.category)}</span>
+                </div>
+            `);
+            markersLayer.addLayer(marker);
+
+            const item = document.createElement('div');
+            item.className = 'partner-item';
+            item.innerHTML = `
+                <div class="partner-item-title">${partner.name}</div>
+                <div class="partner-item-address">${partner.address}</div>
+                <div class="partner-item-category">${getCategoryName(partner.category)}</div>
+            `;
+
+            item.onclick = () => {
+                map.setView([partner.lat, partner.lng], 15);
+                marker.openPopup();
+            };
+
+            list.appendChild(item);
+        });
+    }
+
+    async function searchPlace() {
+        const query = document.getElementById('searchInput').value.trim();
+        if (!query) return;
+
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+        const results = await response.json();
+
+        if (results.length > 0) {
+            const place = results[0];
+            map.setView([parseFloat(place.lat), parseFloat(place.lon)], 14);
+        }
+    }
+
+    function findMyLocation() {
+        if (!navigator.geolocation) return;
+
+        navigator.geolocation.getCurrentPosition(position => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            map.setView([lat, lng], 14);
+
+            if (userMarker) {
+                map.removeLayer(userMarker);
+            }
+
+            userMarker = L.marker([lat, lng]).addTo(map).bindPopup('Вы здесь');
+        });
+    }
+
+    loadPartners();
+</script>
+</body>
+</html>

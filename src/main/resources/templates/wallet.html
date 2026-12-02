@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Кошелек — CarPush</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div>
+        <h1>Кошелек</h1>
+        <p class="subtitle">Баланс и управление средствами</p>
+    </div>
+    <nav>
+        <a href="/home">Главная</a>
+        <a href="/transactions">Транзакции</a>
+        <a href="/profile">Профиль</a>
+        <a href="/wallet">Кошелек</a>
+        <a href="/partners-map">Карта партнеров</a>
+    </nav>
+</header>
+
+<main class="dashboard">
+    <!-- Плашка на всю ширину -->
+    <section class="card top-summary-card">
+        <div th:if="${walletBalance == null or walletBalance == 0}">
+            <p class="muted">Транзакций пока нет</p>
+        </div>
+
+        <div th:if="${walletBalance != null and walletBalance > 0}" style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+            <div>
+                <strong>Текущий баланс</strong>
+                <h2 style="margin: 5px 0 0 0;" th:text="${walletBalance + ' ₽'}">6200 ₽</h2>
+            </div>
+            <button class="btn-primary" style="width: auto; padding: 10px 30px;">Пополнить</button>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

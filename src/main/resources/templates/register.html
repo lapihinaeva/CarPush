@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация | CarPush</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="auth-page">
+    <div class="auth-card">
+        <h1>Регистрация в CarPush</h1>
+        <p class="muted">Создайте аккаунт, чтобы пользоваться сервисом расходов автомобилиста.</p>
+
+        <form method="post" action="/auth/register">
+            <label>ФИО</label>
+            <input type="text" name="fullName" required>
+
+            <label>Email</label>
+            <input type="email" name="email" required>
+
+            <label>Телефон</label>
+            <input type="text" name="phone">
+
+            <label>Пароль</label>
+            <input type="password" name="password" required>
+
+            <button type="submit" class="btn-primary">Зарегистрироваться</button>
+        </form>
+
+        <div class="auth-footer">
+            <p class="muted">Уже есть аккаунт?</p>
+            <a class="btn-secondary-link" href="/">Войти</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

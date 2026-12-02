@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>История транзакций</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>История транзакций</h1>
+        <p class="subtitle">Все расходы пользователя</p>
+    </div>
+
+    <nav>
+        <a href="/home">Главная</a>
+        <a href="/transactions">Транзакции</a>
+        <a href="/profile">Профиль</a>
+        <a href="/wallet">Кошелек</a>
+        <a href="/partners-map">Карта партнеров</a>
+    </nav>
+
+</header>
+
+<main class="transactions-page">
+    <div class="card">
+        <div th:if="${#lists.isEmpty(transactions)}" class="muted">
+            Транзакций пока нет
+        </div>
+
+        <table th:if="${!#lists.isEmpty(transactions)}" class="tx-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Категория</th>
+                <th>Описание</th>
+                <th>Сумма</th>
+                <th>Дата</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="tx : ${transactions}">
+                <td th:text="${tx.id}">1</td>
+                <td th:text="${transactionService.getCategoryDisplayName(tx.category)}">Топливо</td>
+                <td th:text="${tx.description}">Заправка</td>
+                <td th:text="${tx.amount + ' ₽'}">2500 ₽</td>
+                <td th:text="${#temporals.format(tx.createdAt, 'dd.MM.yyyy HH:mm')}">12.03.2026 14:20</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

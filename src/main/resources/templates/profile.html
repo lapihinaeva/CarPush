@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Профиль — CarPush</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div>
+        <h1>Профиль пользователя</h1>
+        <p class="subtitle">Управление личными данными</p>
+    </div>
+    <nav>
+        <a href="/home">Главная</a>
+        <a href="/transactions">Транзакции</a>
+        <a href="/profile">Профиль</a>
+        <a href="/wallet">Кошелек</a>
+        <a href="/partners-map">Карта партнеров</a>
+    </nav>
+</header>
+
+<main class="dashboard">
+    <section class="card top-summary-card">
+        <div style="display: flex; gap: 40px; align-items: center; width: 100%;">
+            <div style="width: 50px; height: 50px; background: #071526; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                <span th:text="${user != null ? #strings.substring(user.fullName, 0, 1) : 'U'}">U</span>
+            </div>
+
+            <div>
+                <strong th:text="${user != null ? user.fullName : 'Пользователь'}">Иван Иванов</strong>
+                <p class="muted" style="margin: 4px 0 0 0;" th:text="${user != null ? user.email : 'email@example.com'}">user@example.com</p>
+            </div>
+
+            <form th:action="@{/logout}" method="post" style="margin-left: auto;">
+                <button type="submit" class="btn-primary" style="background: #ef4444; width: auto; padding: 10px 25px;">Выйти</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

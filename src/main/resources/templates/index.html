@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>CarPush</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>CarPush</h1>
+        <p class="subtitle">Сервис учета и оплаты расходов автомобилиста</p>
+    </div>
+
+    <nav>
+        <a href="/home">Главная</a>
+        <a href="/transactions">Транзакции</a>
+        <a href="/profile">Профиль</a>
+        <a href="/wallet">Кошелек</a>
+        <a href="/partners-map">Карта партнеров</a>
+    </nav>
+</header>
+
+<main class="dashboard">
+    <section class="card top-summary-card">
+        <div class="top-summary-card">
+        <div class="top-summary-left">
+            <h2>Мой платежный QR</h2>
+            <p class="muted">Единый QR-код для оплаты парковки, топлива, мойки и других расходов</p>
+
+            <div class="qr-toggle-buttons">
+                <button type="button" id="qrToggleBtn" onclick="openQrOverlay()">Показать QR</button>
+            </div>
+        </div>
+
+        <div class="top-summary-right">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-title">Траты всего</span>
+                    <strong th:text="${monthTotal + ' ₽'}">18450 ₽</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span class="stat-title">Баланс</span>
+                    <strong th:text="${walletBalance + ' ₽'}">6200 ₽</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card car-card">
+        <div th:if="${!hasVehicle}">
+            <h2>Добавьте автомобиль</h2>
+            <p class="muted">Сначала заполните карточку машины.</p>
+
+            <form method="post" action="/vehicle/save">
+                <label>Марка</label>
+                <input type="text" name="brand" required>
+
+                <label>Модель</label>
+                <input type="text" name="model" required>
+
+                <label>Год</label>
+                <input type="number" name="year">
+
+                <label>Госномер</label>
+                <input type="text" name="plateNumber">
+
+                <label>VIN</label>
+                <input type="text" name="vin">
+
+                <button type="submit">Сохранить автомобиль</button>
+            </form>
+        </div>
+
+        <div th:if="${hasVehicle}">
+            <div class="car-header">
+                <div>
+                    <h2 th:text="${carName}">Toyota Camry</h2>
+                    <p class="muted">Автомобиль пользователя</p>
+                </div>
+                <div class="plate" th:text="${carPlate}">A123BC 777</div>
+            </div>
+
+            <div class="actions">
+                <a class="btn-link" href="/transactions">История</a>
+            </div>
+
+            <hr class="section-divider">
+
+            <h3>Добавить покупку</h3>
+            <form method="post" action="/transactions/add">
+                <label>Категория</label>
+                <select name="category" required>
+                    <option th:each="category : ${categories}"
+                            th:value="${category.name()}"
+                            th:text="${transactionService.getCategoryDisplayName(category)}">
+                    </option>
+                </select>
+
+                <label>Сумма</label>
+                <input type="number" step="0.01" min="0" name="amount" required>
+
+                <label>Описание</label>
+                <input type="text" name="description">
+
+                <button type="submit">Добавить покупку</button>
+            </form>
+
+            <div class="recent-transactions">
+                <h3>Последние траты</h3>
+
+                <div th:if="${#lists.isEmpty(recentTransactions)}" class="muted">
+                    Пока транзакций нет
+                </div>
+
+                <div th:each="tx : ${recentTransactions}" class="tx-row">
+                    <div>
+                        <strong th:text="${transactionService.getCategoryDisplayName(tx.category)}">Категория</strong>
+                        <div class="muted" th:text="${tx.description}">Описание</div>
+                    </div>
+                    <div class="tx-right">
+                        <strong th:text="${tx.amount + ' ₽'}">100 ₽</strong>
+                        <div class="muted" th:text="${#temporals.format(tx.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card chart-card">
+        <h2>Структура трат</h2>
+
+        <div th:if="${#lists.isEmpty(labels)}" class="muted empty-chart">
+            Пока нет данных для диаграммы
+        </div>
+
+        <canvas id="expensesChart" width="320" height="240" th:if="${!#lists.isEmpty(labels)}"></canvas>
+    </section>
+
+    <section class="card partners-map-section">
+        <h2>Карта партнеров</h2>
+        <p class="muted">АЗС, мойки, СТО, парковки и зарядки на карте</p>
+
+        <div class="partners-toolbar">
+            <input type="text" id="searchInput" placeholder="Введите адрес или место">
+            <button type="button" onclick="searchPlace()">Найти</button>
+
+            <select id="categoryFilter" onchange="loadPartners()">
+                <option value="">Все категории</option>
+                <option value="GAS_STATION">АЗС</option>
+                <option value="CAR_WASH">Мойка</option>
+                <option value="SERVICE_STATION">СТО</option>
+                <option value="PARKING">Парковка</option>
+                <option value="CHARGING">Зарядка</option>
+            </select>
+        </div>
+
+        <div id="partnersMap"></div>
+    </section>
+</main>
+
+<div id="qrOverlay" class="qr-overlay-hidden" onclick="closeQrOverlay()">
+    <div class="qr-overlay-content">
+        <img th:src="'data:image/png;base64,' + ${qrCode}" alt="QR Code" class="fullscreen-qr-image">
+        <p class="qr-overlay-text">Нажмите в любую точку, чтобы закрыть</p>
+    </div>
+</div>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script th:inline="javascript">
+    const labels = [[${labels}]];
+    const values = [[${values}]];
+
+    const canvas = document.getElementById('expensesChart');
+
+    if (canvas && labels.length > 0) {
+        new Chart(canvas, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values
+                }]
+            },
+            options: {
+                responsive: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+
+    function openQrOverlay() {
+        const overlay = document.getElementById('qrOverlay');
+        overlay.classList.remove('qr-overlay-hidden');
+        overlay.classList.add('qr-overlay-visible');
+    }
+
+    function closeQrOverlay() {
+        const overlay = document.getElementById('qrOverlay');
+        overlay.classList.remove('qr-overlay-visible');
+        overlay.classList.add('qr-overlay-hidden');
+    }
+
+    const mapElement = document.getElementById('partnersMap');
+
+    if (mapElement) {
+        const map = L.map('partnersMap').setView([55.7558, 37.6176], 12);
+        let markersLayer = L.layerGroup().addTo(map);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        function getCategoryName(category) {
+            switch (category) {
+                case 'GAS_STATION': return 'АЗС';
+                case 'CAR_WASH': return 'Мойка';
+                case 'SERVICE_STATION': return 'СТО';
+                case 'PARKING': return 'Парковка';
+                case 'CHARGING': return 'Зарядка';
+                default: return category;
+            }
+        }
+
+        window.loadPartners = async function () {
+            const category = document.getElementById('categoryFilter').value;
+            const url = category ? `/api/partners?category=${category}` : '/api/partners';
+
+            const response = await fetch(url);
+            const partners = await response.json();
+
+            markersLayer.clearLayers();
+
+            partners.forEach(partner => {
+                const marker = L.marker([partner.lat, partner.lng]);
+                marker.bindPopup(`
+                    <div class="map-popup">
+                        <strong>${partner.name}</strong><br>
+                        ${partner.address}<br>
+                        <span>${getCategoryName(partner.category)}</span>
+                    </div>
+                `);
+                markersLayer.addLayer(marker);
+            });
+        }
+
+        window.searchPlace = async function () {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+            const results = await response.json();
+
+            if (results.length > 0) {
+                const place = results[0];
+                map.setView([parseFloat(place.lat), parseFloat(place.lon)], 14);
+            }
+        }
+
+        loadPartners();
+    }
+</script>
+</body>
+</html>
